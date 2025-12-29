@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Rio in Heaven — Endless Runner</title>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      box-sizing: border-box;
+    }
+    
+    html, body { 
+      height: 100%; 
+      margin: 0; 
+      padding: 0;
+      overflow: hidden;
+      background: linear-gradient(#87CEEB, #4682B4); 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif; 
+      touch-action: none;
+    }
+    
+    .wrap { 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      height: 100%; 
+      width: 100%;
+      padding: 10px;
+      position: relative;
+    }
+    
+    canvas { 
+      background: transparent; 
+      border-radius: 16px; 
+      box-shadow: 0 8px 30px rgba(0,0,0,0.15); 
+      touch-action: none;
+      max-width: 100%;
+      max-height: 100vh;
+    }
+    
+    .hud { 
+      position: fixed; 
+      top: 10px; 
+      left: 50%; 
+      transform: translateX(-50%); 
+      display: flex; 
+      gap: 20px; 
+      align-items: center; 
+      background: rgba(255,255,255,0.85); 
+      padding: 8px 20px; 
+      border-radius: 999px; 
+      backdrop-filter: blur(8px); 
+      font-weight: 600;
+      font-size: 16px;
+      z-index: 10;
+      white-space: nowrap;
+    }
+    
+    /* Jump button - ALWAYS VISIBLE - IMPROVED RESPONSIVENESS */
+    .jump-button {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4CAF50, #8BC34A);
+      border: none;
+      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 20;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      user-select: none;
+      transition: transform 0.1s, background 0.2s;
+      border: 4px solid rgba(255,255,255,0.3);
+    }
+    
+    .jump-button:active {
+      transform: scale(0.92);
+      background: linear-gradient(135deg, #3d8b40, #7cb342);
+      border-color: rgba(255,255,255,0.5);
+    }
+    
+    .jump-button.active {
+      transform: scale(0.92);
+      background: linear-gradient(135deg, #3d8b40, #7cb342);
+    }
+    
+    .jump-button .icon {
+      font-size: 28px;
+      margin-bottom: 4px;
+    }
+    
+    /* Sound toggle button (hidden) */
+    .sound-toggle {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(8px);
+      font-size: 24px;
+      cursor: pointer;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      touch-action: manipulation;
+      display: none;
+    }
+    
+    /* New styles for the love message */
+    .love-message {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.98);
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      max-width: 95%;
+      width: 95%;
+      max-height: 85vh;
+      overflow: hidden;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.3s;
+      font-family: 'Georgia', serif;
+      line-height: 1.6;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .love-message.show {
+      opacity: 1;
+    }
+    
+    .love-message-content {
+      font-size: 17px;
+      color: #333;
+      text-align: left;
+      white-space: pre-line;
+      overflow-y: auto;
+      flex: 1;
+      padding-right: 10px;
+      margin-bottom: 15px;
+      -webkit-overflow-scrolling: touch;
+      max-height: 60vh;
+      padding-bottom: 10px;
+    }
+    
+    .love-message-content::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .love-message-content::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.05);
+      border-radius: 4px;
+    }
+    
+    .love-message-content::-webkit-scrollbar-thumb {
+      background: rgba(0,0,0,0.2);
+      border-radius: 4px;
+    }
+    
+    /* Scroll buttons */
+    .scroll-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin: 15px 0;
+      flex-shrink: 0;
+    }
+    
+    .scroll-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    
+    .scroll-btn:active {
+      transform: scale(0.95);
+    }
+    
+    .scroll-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .message-options {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 15px;
+      flex-shrink: 0;
+    }
+    
+    .message-options.show {
+      display: flex;
+    }
+    
+    .next-button-container {
+      text-align: center;
+      margin: 15px 0;
+    }
+    
+    .next-button {
+      padding: 16px 30px;
+      border-radius: 12px;
+      border: none;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+      color: white;
+      touch-action: manipulation;
+      min-width: 180px;
+    }
+    
+    .next-button:active {
+      transform: scale(0.98);
+    }
+    
+    .message-btn {
+      padding: 18px 25px;
+      border-radius: 12px;
+      border: none;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      text-align: left;
+      position: relative;
+      padding-left: 60px;
+      touch-action: manipulation;
+    }
+    
+    .message-btn::before {
+      content: '';
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-weight: bold;
+      font-size: 20px;
+    }
+    
+    .message-btn.optionA {
+      background: linear-gradient(135deg, #ff6b8b, #ff8e53);
+      color: white;
+    }
+    
+    .message-btn.optionA::before {
+      content: 'A)';
+    }
+    
+    .message-btn.optionB {
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: white;
+    }
+    
+    .message-btn.optionB::before {
+      content: 'B)';
+    }
+    
+    .message-btn:active {
+      transform: scale(0.98);
+    }
+    
+    .girlfriend-question {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255,255, 0.98);
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      max-width: 90%;
+      width: 90%;
+      z-index: 1002;
+      opacity: 0;
+      transition: opacity 0.3s;
+      text-align: center;
+      pointer-events: auto;
+    }
+    
+    .girlfriend-question.show {
+      opacity: 1;
+    }
+    
+    .girlfriend-question h2 {
+      font-size: 22px;
+      margin-bottom: 20px;
+      color: #333;
+      font-family: 'Georgia', serif;
+      line-height: 1.4;
+    }
+    
+    .girlfriend-options {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .girlfriend-btn {
+      padding: 16px 25px;
+      border-radius: 12px;
+      border: none;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      min-width: 100px;
+      touch-action: manipulation;
+      flex: 1;
+    }
+    
+    .girlfriend-btn.yes {
+      background: linear-gradient(135deg, #4CAF50, #8BC34A);
+      color: white;
+    }
+    
+    .girlfriend-btn.no {
+      background: linear-gradient(135deg, #f44336, #FF9800);
+      color: white;
+    }
+    
+    .girlfriend-btn:active {
+      transform: scale(0.98);
+    }
+    
+    .game-over-message {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.98);
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      font-size: 22px;
+      font-weight: 800;
+      z-index: 1001;
+      opacity: 0;
+      transition: opacity 0.3s;
+      text-align: center;
+      max-width: 90%;
+      width: 90%;
+      pointer-events: auto;
+    }
+    
+    .game-over-message.show {
+      opacity: 1;
+    }
+    
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    
+    .overlay.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+    
+    /* GRAND CONFETTI STYLES */
+    .confetti {
+      position: fixed;
+      width: 15px;
+      height: 15px;
+      background-color: #f00;
+      top: -10px;
+      z-index: 1003;
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    @keyframes confetti-fall {
+      0% {
+        top: -10px;
+        opacity: 1;
+        transform: translateX(0) rotate(0deg);
+      }
+      100% {
+        top: 100vh;
+        opacity: 0;
+        transform: translateX(calc(var(--sway) * 100px)) rotate(720deg);
+      }
+    }
+    
+    .confetti-heart {
+      position: fixed;
+      font-size: 32px;
+      color: #ff6b8b;
+      z-index: 1003;
+      opacity: 0;
+      pointer-events: none;
+      text-shadow: 0 0 10px rgba(255, 107, 139, 0.7);
+    }
+    
+    @keyframes heart-float {
+      0% {
+        top: 100vh;
+        opacity: 1;
+        transform: translateY(0) rotate(0deg) scale(1);
+      }
+      100% {
+        top: -100px;
+        opacity: 0;
+        transform: translateY(-120vh) rotate(720deg) scale(1.5);
+      }
+    }
+    
+    .sparkle {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      background-color: #fff;
+      border-radius: 50%;
+      z-index: 1003;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 0 10px 2px #fff;
+    }
+    
+    @keyframes sparkle-twinkle {
+      0%, 100% {
+        opacity: 0;
+        transform: scale(0.5);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.5);
+      }
+    }
+    
+    /* Celebration text */
+    .celebration-text {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 36px;
+      font-weight: 900;
+      color: #ff6b8b;
+      z-index: 1004;
+      opacity: 0;
+      pointer-events: none;
+      text-align: center;
+      text-shadow: 0 0 20px rgba(255, 107, 139, 0.8),
+                   0 0 40px rgba(255, 107, 139, 0.6),
+                   0 0 60px rgba(255, 107, 139, 0.4);
+    }
+    
+    @keyframes text-pop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.5);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.2);
+      }
+      40% {
+        transform: translate(-50%, -50%) scale(0.9);
+      }
+      60% {
+        transform: translate(-50%, -50%) scale(1.1);
+      }
+      80% {
+        transform: translate(-50%, -50%) scale(0.95);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+    }
+    
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.9);
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0,0,0,.12);
+      z-index: 10;
+      font-size: 15px;
+      text-align: center;
+      max-width: 90%;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    
+    /* Mobile specific improvements */
+    @media (max-width: 768px) {
+      canvas {
+        width: 100% !important;
+        height: auto !important;
+        max-height: 70vh;
+      }
+      
+      .hud {
+        font-size: 14px;
+        padding: 6px 15px;
+        gap: 15px;
+        flex-wrap: nowrap;
+        justify-content: center;
+        max-width: 95%;
+        top: 5px;
+      }
+      
+      .jump-button {
+        width: 85px;
+        height: 85px;
+        bottom: 25px;
+        right: 25px;
+        font-size: 14px;
+        border-width: 3px;
+      }
+      
+      .jump-button .icon {
+        font-size: 24px;
+      }
+      
+      .love-message {
+        padding: 15px;
+        width: 96%;
+      }
+      
+      .love-message-content {
+        font-size: 16px;
+        max-height: 55vh;
+      }
+      
+      .scroll-buttons {
+        margin: 10px 0;
+        gap: 10px;
+      }
+      
+      .scroll-btn {
+        width: 45px;
+        height: 45px;
+        font-size: 20px;
+      }
+      
+      .message-btn {
+        padding: 16px 20px;
+        font-size: 16px;
+        padding-left: 50px;
+      }
+      
+      .message-btn::before {
+        left: 15px;
+      }
+      
+      .next-button {
+        padding: 14px 25px;
+        font-size: 16px;
+        min-width: 160px;
+      }
+      
+      .girlfriend-question h2 {
+        font-size: 20px;
+      }
+      
+      .girlfriend-btn {
+        padding: 14px 20px;
+        font-size: 16px;
+      }
+      
+      .game-over-message {
+        font-size: 20px;
+        padding: 20px;
+      }
+      
+      .celebration-text {
+        font-size: 30px;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .hud {
+        font-size: 13px;
+        padding: 5px 12px;
+        gap: 10px;
+      }
+      
+      .jump-button {
+        width: 80px;
+        height: 80px;
+        bottom: 20px;
+        right: 20px;
+        font-size: 13px;
+      }
+      
+      .jump-button .icon {
+        font-size: 22px;
+      }
+      
+      .love-message-content {
+        font-size: 15px;
+      }
+      
+      .scroll-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 18px;
+      }
+      
+      .message-btn {
+        padding: 14px 18px;
+        font-size: 15px;
+        padding-left: 45px;
+      }
+      
+      .message-btn::before {
+        left: 12px;
+      }
+      
+      .next-button {
+        padding: 12px 20px;
+        font-size: 15px;
+        min-width: 140px;
+      }
+      
+      .celebration-text {
+        font-size: 26px;
+      }
+    }
+    
+    @media (max-height: 600px) {
+      .jump-button {
+        width: 75px;
+        height: 75px;
+        bottom: 15px;
+        right: 15px;
+        font-size: 12px;
+      }
+      
+      .jump-button .icon {
+        font-size: 20px;
+      }
+      
+      .love-message {
+        max-height: 90vh;
+      }
+      
+      .love-message-content {
+        max-height: 45vh;
+      }
+      
+      .scroll-buttons {
+        margin: 5px 0;
+      }
+    }
+    
+    /* Special touch area extension for jump button */
+    .jump-touch-extension {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      width: 120px;
+      height: 120px;
+      z-index: 19;
+      background: transparent;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <canvas id="game" width="900" height="300" aria-label="Rio in Heaven game" role="img"></canvas>
+  </div>
+  
+  <!-- Jump Button with improved touch area -->
+  <div class="jump-touch-extension" id="jumpTouchArea"></div>
+  <button class="jump-button" id="jumpButton">
+    <span class="icon">⬆️</span>
+    <span>JUMP</span>
+  </button>
+  
+  <!-- Sound toggle button (hidden) -->
+  <button class="sound-toggle" id="soundToggle" aria-label="Toggle sound">🔊</button>
+  
+  <!-- HUD -->
+  <div class="hud" id="hud">
+    <span>Score: <span id="score">0</span></span>
+    <span>Best: <span id="best">0</span></span>
+    <span>Use JUMP button</span>
+  </div>
+  
+  <!-- New overlay for dimming background -->
+  <div class="overlay" id="overlay"></div>
+  
+  <!-- Love message popup -->
+  <div class="love-message" id="loveMessage">
+    <div class="love-message-content">
+      Ardra, 
+
+For the longest time, I thought love lived in butterflies, emotional highs, and anxious anticipation.
+You've made me realise it's so much more.
+
+Love is calm.
+Love is peace.
+Love is grounding.
+
+It's being yourself, becoming your best self, and growing side by side.
+
+You've carried this kind of love for me for years, without expecting anything in return. Now it's my turn to give it back. I want to spend every waking moment loving you the way you deserve, and learning to love you for exactly who you are, and who you'll become. I want to be there for you, with you, through every little moment from now on: cheering you on when you're winning, holding you close when you're struggling, listening when you need to pour your heart out, and sitting with you in silence when you don't.
+
+And if I ever do or say anything that hurts you,
+even a little, please tell me.
+I will listen.
+I will learn.
+I will change. 
+I'd unlearn the way I breathe if it meant you felt safer with me.
+
+I love you, Ardra. I really do.
+    </div>
+    
+    <div class="scroll-buttons">
+      <button class="scroll-btn" id="scrollUp">↑</button>
+      <button class="scroll-btn" id="scrollDown">↓</button>
+    </div>
+    
+    <div class="next-button-container">
+      <button class="next-button" id="nextButton">Next →</button>
+    </div>
+    
+    <div class="message-options" id="messageOptions">
+      <button class="message-btn optionA" id="optionA">I love you, too.</button>
+      <button class="message-btn optionB" id="optionB">You should have clicked option 1 right when you saw it, why are you reading option 2 😔</button>
+    </div>
+  </div>
+  
+  <!-- Girlfriend question -->
+  <div class="girlfriend-question" id="girlfriendQuestion">
+    <h2>Ardra, will you be my girlfriend?</h2>
+    <div class="girlfriend-options">
+      <button class="girlfriend-btn yes" id="yesBtn">Yes</button>
+      <button class="girlfriend-btn no" id="noBtn">No</button>
+    </div>
+  </div>
+  
+  <!-- Game over message -->
+  <div class="game-over-message" id="gameOverMessage"></div>
+  
+<script>
+(() => {
+  // Performance optimization - fixed timestep for consistent speed
+  let lastTime = 0;
+  const FPS = 60;
+  const frameTime = 1000 / FPS;
+  let accumulator = 0;
+  
+  // Detect mobile device
+  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  
+  // Set up canvas - adjust size for mobile
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  
+  // Fixed canvas size for consistent performance
+  if (isMobile) {
+    const maxWidth = Math.min(window.innerWidth - 20, 900);
+    const maxHeight = Math.min(window.innerHeight * 0.6, 300);
+    canvas.width = maxWidth;
+    canvas.height = maxHeight;
+  }
+  
+  const W = canvas.width, H = canvas.height;
+  
+  // Set canvas focus
+  canvas.setAttribute('tabindex','0');
+  canvas.style.outline = 'none';
+  canvas.focus();
+
+  // SLOWER SPEED FOR BETTER REACTION TIME
+  const BASE_SPEED = 5.5;
+  const SPEED_STEP = 0.4;
+  let speed = BASE_SPEED;
+  
+  // SLOWER PHYSICS FOR BETTER CONTROL
+  const GRAVITY = 0.45;
+  const JUMP_VELOCITY = -10.0;
+  const COYOTE_MS = 300;
+  
+  const HOLE_CHANCE = 0.35;
+  const HOLE_MIN = 80;
+  const HOLE_MAX = 140;
+  const CLOUD_MIN = 280;
+  const CLOUD_MAX = 600;
+  
+  // FEWER HALOS - only one at a time
+  const HALO_SPAWN_EVERY = 50;      // Less frequent
+  const HALO_SPAWN_CHANCE = 0.7;    // Lower chance
+  const MAX_HALOS = 1;              // Only one halo at a time
+  
+  // CAT POSITION - MUCH MORE TO THE LEFT
+  const TRACK_Y = H - 70;
+  const TRACK_H = 26;
+  
+  // Cat positioned FAR LEFT for better visibility
+  const catWidth = isMobile ? 28 : 36;
+  const catHeight = isMobile ? 24 : 32;
+  
+  const cat = {
+    x: isMobile ? 60 : 80,
+    y: TRACK_Y - catHeight,
+    w: catWidth,
+    h: catHeight,
+    vy: 0,
+    grounded: true,
+    lastGroundedAt: performance.now(),
+    spin: 0,
+    spinVel: 0
+  };
+
+  // Game state
+  let segments = [];
+  let halos = [];
+  let score = 0;
+  let best = +localStorage.getItem('rio_best') || 0;
+  let frame = 0;
+  let running = true;
+  let dying = false;
+  let deathStart = 0;
+  let messageShown = false;
+  
+  // Celebration state
+  let celebrationActive = false;
+  let celebrationPhase = 0;
+
+  // Get DOM elements
+  const loveMessage = document.getElementById('loveMessage');
+  const loveMessageContent = document.querySelector('.love-message-content');
+  const messageOptions = document.getElementById('messageOptions');
+  const nextButton = document.getElementById('nextButton');
+  const scrollUpBtn = document.getElementById('scrollUp');
+  const scrollDownBtn = document.getElementById('scrollDown');
+  const girlfriendQuestion = document.getElementById('girlfriendQuestion');
+  const gameOverMessage = document.getElementById('gameOverMessage');
+  const overlay = document.getElementById('overlay');
+  const optionABtn = document.getElementById('optionA');
+  const optionBBtn = document.getElementById('optionB');
+  const yesBtn = document.getElementById('yesBtn');
+  const noBtn = document.getElementById('noBtn');
+  const scoreElement = document.getElementById('score');
+  const bestElement = document.getElementById('best');
+  const jumpButton = document.getElementById('jumpButton');
+  const jumpTouchArea = document.getElementById('jumpTouchArea');
+
+  // Set up scroll buttons
+  function setupScrollButtons() {
+    scrollUpBtn.addEventListener('click', () => {
+      loveMessageContent.scrollTop -= 50;
+      updateScrollButtons();
+    });
+    
+    scrollDownBtn.addEventListener('click', () => {
+      loveMessageContent.scrollTop += 50;
+      updateScrollButtons();
+    });
+    
+    // Update button states based on scroll position
+    loveMessageContent.addEventListener('scroll', updateScrollButtons);
+  }
+  
+  function updateScrollButtons() {
+    const scrollTop = loveMessageContent.scrollTop;
+    const scrollHeight = loveMessageContent.scrollHeight;
+    const clientHeight = loveMessageContent.clientHeight;
+    
+    scrollUpBtn.disabled = scrollTop === 0;
+    scrollDownBtn.disabled = scrollTop + clientHeight >= scrollHeight - 10;
+  }
+
+  // Set up event listeners for options
+  nextButton.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (loveMessage.classList.contains('show')) {
+      // Hide scroll buttons and next button, show options
+      document.querySelector('.scroll-buttons').style.display = 'none';
+      nextButton.style.display = 'none';
+      messageOptions.classList.add('show');
+    }
+  });
+  
+  optionABtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (loveMessage.classList.contains('show')) {
+      showGirlfriendQuestion();
+    }
+  });
+  
+  optionBBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (loveMessage.classList.contains('show')) {
+      showGameOverMessage('Game over - Ardra lost');
+    }
+  });
+  
+  yesBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (girlfriendQuestion.classList.contains('show')) {
+      girlfriendQuestion.classList.remove('show');
+      overlay.classList.remove('show');
+      startGrandCelebration();
+      setTimeout(() => {
+        showGameOverMessage('Game over - Ardra won');
+      }, 5000);
+    }
+  });
+  
+  noBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (girlfriendQuestion.classList.contains('show')) {
+      girlfriendQuestion.classList.remove('show');
+      overlay.classList.remove('show');
+      showGameOverMessage('Game over - Ardra lost');
+    }
+  });
+
+  // IMPROVED JUMP BUTTON HANDLER - MORE RESPONSIVE
+  function handleJump() {
+    if (dying || !running) return;
+    
+    const now = performance.now();
+    const canJump = cat.grounded || (now - cat.lastGroundedAt) < COYOTE_MS;
+    if (!canJump) return;
+    
+    cat.vy = JUMP_VELOCITY;
+    cat.grounded = false;
+    
+    // Immediate visual feedback
+    jumpButton.classList.add('active');
+    setTimeout(() => {
+      jumpButton.classList.remove('active');
+    }, 100);
+  }
+
+  // IMPROVED JUMP BUTTON SETUP WITH BETTER TOUCH HANDLING
+  function setupJumpButton() {
+    // Clear all existing listeners
+    const oldJumpButton = jumpButton;
+    const newJumpButton = oldJumpButton.cloneNode(true);
+    oldJumpButton.parentNode.replaceChild(newJumpButton, oldJumpButton);
+    
+    const freshJumpButton = document.getElementById('jumpButton');
+    
+    // Multiple touch/mouse handlers for maximum responsiveness
+    const jumpHandler = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      handleJump();
+      return false;
+    };
+    
+    // Mouse events
+    freshJumpButton.addEventListener('mousedown', jumpHandler);
+    freshJumpButton.addEventListener('click', jumpHandler);
+    
+    // Touch events with passive: false for immediate response
+    freshJumpButton.addEventListener('touchstart', jumpHandler, { passive: false });
+    freshJumpButton.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+    freshJumpButton.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    
+    // Also add handlers to the touch extension area
+    if (jumpTouchArea) {
+      jumpTouchArea.addEventListener('touchstart', jumpHandler, { passive: false });
+      jumpTouchArea.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+    }
+    
+    // Prevent context menu
+    freshJumpButton.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  // Handle keyboard for testing
+  function handleKey(e){
+    if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { 
+      e.preventDefault();
+      handleJump();
+    }
+    if (e.key === 'r' || e.key === 'R') { restart(); }
+  }
+
+  // Set up event listeners - IMPROVED FOR MOBILE
+  function setupEventListeners() {
+    // Set up jump button first
+    setupJumpButton();
+    
+    // Set up scroll buttons
+    setupScrollButtons();
+    
+    // Keyboard events
+    window.addEventListener('keydown', handleKey, { passive: false });
+    canvas.addEventListener('keydown', handleKey, { passive: false });
+    
+    // Make canvas focusable
+    canvas.addEventListener('click', () => {
+      canvas.focus();
+    });
+    
+    // Prevent default touch behaviors but allow game interactions
+    document.addEventListener('touchstart', (e) => {
+      // Allow touches on UI elements
+      if (e.target.id === 'jumpButton' || 
+          e.target.id === 'jumpTouchArea' ||
+          e.target.closest('.message-btn') || 
+          e.target.closest('.girlfriend-btn') ||
+          e.target.closest('.next-button') ||
+          e.target.closest('.scroll-btn')) {
+        return;
+      }
+      
+      // Block other touches during gameplay
+      if (running && !dying) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+    
+    // Allow scrolling in the love message
+    loveMessageContent.addEventListener('touchmove', (e) => {
+      // Allow natural scrolling in message
+      return;
+    }, { passive: true });
+    
+    // Prevent zooming and context menu
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    
+    // Click on overlay to close love message
+    overlay.addEventListener('click', () => {
+      if (loveMessage.classList.contains('show')) {
+        loveMessage.classList.remove('show');
+        overlay.classList.remove('show');
+        restart();
+      }
+    });
+  }
+
+  // Function to show the love message
+  function showLoveMessage() {
+    if (messageShown) return;
+    messageShown = true;
+    running = false;
+    
+    // Reset message state
+    document.querySelector('.scroll-buttons').style.display = 'flex';
+    nextButton.style.display = 'block';
+    messageOptions.classList.remove('show');
+    
+    loveMessage.classList.add('show');
+    overlay.classList.add('show');
+    
+    // Scroll to top of message and update buttons
+    setTimeout(() => {
+      loveMessageContent.scrollTop = 0;
+      updateScrollButtons();
+    }, 100);
+  }
+
+  // Function to show girlfriend question
+  function showGirlfriendQuestion() {
+    loveMessage.classList.remove('show');
+    girlfriendQuestion.classList.add('show');
+  }
+
+  // Function to show game over message
+  function showGameOverMessage(message) {
+    gameOverMessage.textContent = message;
+    gameOverMessage.classList.add('show');
+    overlay.classList.add('show');
+    
+    setTimeout(() => {
+      gameOverMessage.classList.remove('show');
+      overlay.classList.remove('show');
+      celebrationActive = false;
+      celebrationPhase = 0;
+      restart();
+    }, 5000);
+  }
+
+  // Show toast notification
+  function showToast(msg, ms=1600){
+    let toast = document.getElementById('toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'toast';
+      toast.className = 'toast';
+      document.body.appendChild(toast);
+    }
+    
+    toast.textContent = msg;
+    toast.style.opacity = '1';
+    clearTimeout(showToast.timeout);
+    showToast.timeout = setTimeout(() => {
+      toast.style.opacity = '0';
+    }, ms);
+  }
+
+  // Utility functions
+  function rand(a,b){ return Math.random()*(b-a)+a; }
+  function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
+
+  // Game world functions
+  function addSegment(type, w){
+    const x = segments.length ? (segments[segments.length-1].x + segments[segments.length-1].w) : 0;
+    segments.push({ type, x, w });
+  }
+  
+  function ensureSegments(){
+    let tail = segments.length ? segments[segments.length-1].x + segments[segments.length-1].w : 0;
+    if (!segments.length) addSegment('cloud', W + 200);
+    while (tail < W * 2){
+      const last = segments[segments.length-1];
+      const makeHole = (last.type === 'cloud') && Math.random() < HOLE_CHANCE;
+      if (makeHole){ 
+        const w = rand(HOLE_MIN, HOLE_MAX); 
+        addSegment('hole', w); 
+        tail += w; 
+      } else { 
+        const w = rand(CLOUD_MIN, CLOUD_MAX); 
+        addSegment('cloud', w); 
+        tail += w; 
+      }
+    }
+  }
+
+  function updateSegments(){
+    for (const s of segments) s.x -= speed;
+    while (segments.length && segments[0].x + segments[0].w < -50) segments.shift();
+    ensureSegments();
+  }
+
+  function segmentUnder(px){
+    for (const s of segments){ 
+      if (px >= s.x && px <= s.x + s.w) return s; 
+    }
+    return null;
+  }
+
+  function spawnHalo(){
+    // Don't spawn if we already have a halo
+    if (halos.length >= MAX_HALOS) return;
+    
+    const minDistanceFromCat = W * 0.4;
+    const maxDistance = W * 0.95;
+    
+    let ahead;
+    let attempts = 0;
+    
+    do {
+      ahead = rand(W * 0.4, maxDistance);
+      attempts++;
+    } while (ahead - cat.x < minDistanceFromCat && attempts < 10);
+    
+    const s = segmentUnder(ahead);
+    if (!s || s.type !== 'cloud') return;
+    
+    const safePosition = s.x + (s.w * 0.5);
+    halos.push({ 
+      x: safePosition, 
+      y: TRACK_Y - 48 - rand(0, 24), 
+      r: isMobile ? 9 : 11,
+      taken: false,
+      spawnTime: frame
+    });
+  }
+  
+  function updateHalos(){
+    for (const h of halos) h.x -= speed;
+    halos = halos.filter(h => h.x > -40 && !h.taken);
+    
+    // Only spawn a new halo if we have none AND enough time has passed
+    if (halos.length === 0 && frame % HALO_SPAWN_EVERY === 0 && Math.random() < HALO_SPAWN_CHANCE) {
+      spawnHalo();
+    }
+  }
+
+  function updateCat(){
+    if (dying || !running) return;
+    
+    cat.vy += GRAVITY;
+    cat.y += cat.vy;
+
+    // Ground collision
+    const footL = segmentUnder(cat.x + 6);
+    const footR = segmentUnder(cat.x + cat.w - 6);
+    const bothOnCloud = (footL && footL.type === 'cloud') && (footR && footR.type === 'cloud');
+    const atGroundY = (cat.y + cat.h) >= TRACK_Y && cat.vy >= 0;
+
+    // If stepping off the edge, die
+    if (!bothOnCloud && (cat.y + cat.h) > (TRACK_Y + 6)) {
+      die('edge');
+      return;
+    }
+
+    if (bothOnCloud && atGroundY){
+      // land normally
+      cat.y = TRACK_Y - cat.h;
+      cat.vy = 0;
+      if (!cat.grounded){ 
+        cat.grounded = true; 
+        cat.lastGroundedAt = performance.now(); 
+      }
+    } else {
+      // airborne
+      if (cat.grounded){ 
+        cat.grounded = false; 
+        cat.lastGroundedAt = performance.now(); 
+      }
+    }
+
+    // Collect halos
+    for (const h of halos){
+      if (!h.taken && rectCircleOverlap(cat.x, cat.y, cat.w, cat.h, h.x, h.y, h.r)){
+        h.taken = true; 
+        score++; 
+        updateHUD();
+        const level = Math.floor(score / 10);
+        const newSpeed = BASE_SPEED + level * SPEED_STEP;
+        if (newSpeed !== speed) { 
+          speed = newSpeed; 
+          showToast('Speed up! 🌟', 800);
+        }
+        
+        // Check if 10 halos collected
+        if (score === 10 && !messageShown) {
+          showLoveMessage();
+        } else if (score % 10 === 0 && score > 10) {
+          showToast(`${score} halos! ✨`, 1000);
+        } else {
+          showToast('+1 ✨', 600);
+        }
+      }
+    }
+
+    // Fell below screen
+    if (cat.y > H + 50 && running){
+      die('hole');
+    }
+  }
+
+  // HUD update function
+  function updateHUD(){
+    if (scoreElement) scoreElement.textContent = score;
+    if (bestElement) bestElement.textContent = best;
+    
+    if (score > best) {
+      best = score;
+      localStorage.setItem('rio_best', best);
+      if (bestElement) bestElement.textContent = best;
+    }
+  }
+
+  function rectCircleOverlap(rx, ry, rw, rh, cx, cy, cr){
+    const nx = clamp(cx, rx, rx+rw);
+    const ny = clamp(cy, ry, ry+rh);
+    const dx = cx - nx, dy = cy - ny;
+    return (dx*dx + dy*dy) <= cr*cr;
+  }
+
+  // GRAND CELEBRATION
+  function startGrandCelebration() {
+    celebrationActive = true;
+    celebrationPhase = 1;
+    
+    // Create celebration text
+    const celebrationText = document.createElement('div');
+    celebrationText.className = 'celebration-text';
+    celebrationText.textContent = 'SHE SAID YES! 💖';
+    celebrationText.style.animation = 'text-pop 2s ease-out forwards';
+    document.body.appendChild(celebrationText);
+    
+    // Phase 1: Initial explosion
+    for (let i = 0; i < 300; i++) {
+      setTimeout(() => {
+        createConfettiParticle();
+      }, i * 5);
+    }
+    
+    for (let i = 0; i < 100; i++) {
+      setTimeout(() => {
+        createHeartParticle();
+      }, i * 20);
+    }
+    
+    // Phase 2: Sustained celebration after 1 second
+    setTimeout(() => {
+      celebrationPhase = 2;
+      for (let i = 0; i < 200; i++) {
+        setTimeout(() => {
+          createSparkle();
+        }, i * 30);
+      }
+    }, 1000);
+    
+    // Phase 3: Finale after 3 seconds
+    setTimeout(() => {
+      celebrationPhase = 3;
+      for (let i = 0; i < 500; i++) {
+        setTimeout(() => {
+          createConfettiParticle();
+        }, i * 3);
+      }
+      for (let i = 0; i < 150; i++) {
+        setTimeout(() => {
+          createHeartParticle();
+        }, i * 15);
+      }
+    }, 3000);
+    
+    // Remove celebration text after 4 seconds
+    setTimeout(() => {
+      if (celebrationText.parentNode) {
+        celebrationText.parentNode.removeChild(celebrationText);
+      }
+    }, 4000);
+  }
+
+  function createConfettiParticle() {
+    const colors = ['#ff6b8b', '#4facfe', '#ffd54a', '#4CAF50', '#9C27B0', '#FF9800', '#E91E63', '#9C27B0'];
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti';
+    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    confetti.style.left = Math.random() * 100 + 'vw';
+    confetti.style.width = (Math.random() * 12 + 8) + 'px';
+    confetti.style.height = (Math.random() * 12 + 8) + 'px';
+    confetti.style.borderRadius = Math.random() > 0.3 ? '50%' : '0';
+    confetti.style.setProperty('--sway', (Math.random() * 2 - 1).toFixed(2));
+    
+    const animationDuration = Math.random() * 4 + 2;
+    confetti.style.animation = `confetti-fall ${animationDuration}s ease-in forwards`;
+    
+    document.body.appendChild(confetti);
+    
+    setTimeout(() => {
+      if (confetti.parentNode) {
+        confetti.parentNode.removeChild(confetti);
+      }
+    }, animationDuration * 1000);
+  }
+
+  function createHeartParticle() {
+    const heart = document.createElement('div');
+    heart.className = 'confetti-heart';
+    heart.innerHTML = '❤️';
+    heart.style.left = Math.random() * 100 + 'vw';
+    heart.style.fontSize = (Math.random() * 25 + 25) + 'px';
+    
+    const animationDuration = Math.random() * 5 + 4;
+    heart.style.animation = `heart-float ${animationDuration}s ease-in-out forwards`;
+    
+    document.body.appendChild(heart);
+    
+    setTimeout(() => {
+      if (heart.parentNode) {
+        heart.parentNode.removeChild(heart);
+      }
+    }, animationDuration * 1000);
+  }
+
+  function createSparkle() {
+    const sparkle = document.createElement('div');
+    sparkle.className = 'sparkle';
+    sparkle.style.left = Math.random() * 100 + 'vw';
+    sparkle.style.top = Math.random() * 100 + 'vh';
+    
+    const animationDuration = Math.random() * 2 + 1;
+    sparkle.style.animation = `sparkle-twinkle ${animationDuration}s ease-in-out infinite`;
+    
+    document.body.appendChild(sparkle);
+    
+    setTimeout(() => {
+      if (sparkle.parentNode) {
+        sparkle.parentNode.removeChild(sparkle);
+      }
+    }, animationDuration * 1000 * 3);
+  }
+
+  // Drawing functions
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+
+    // Sky blue background
+    const sky = ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0, '#87CEEB');
+    sky.addColorStop(0.7, '#4682B4');
+    sky.addColorStop(1, '#4169E1');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0,0,W,H);
+
+    // Celebration effect on canvas too
+    if (celebrationActive) {
+      ctx.save();
+      ctx.globalAlpha = 0.3;
+      const time = Date.now() * 0.001;
+      for (let i = 0; i < 20; i++) {
+        const x = (Math.sin(time + i) * 0.5 + 0.5) * W;
+        const y = (Math.cos(time * 0.7 + i) * 0.5 + 0.5) * H;
+        const radius = 40 + Math.sin(time + i * 0.5) * 25;
+        
+        const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        const hue = (time * 40 + i * 20) % 360;
+        gradient.addColorStop(0, `hsla(${hue}, 100%, 70%, 0.8)`);
+        gradient.addColorStop(1, `hsla(${hue}, 100%, 70%, 0)`);
+        
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Sun in the sky
+    ctx.beginPath();
+    ctx.arc(W - 60, 40, 20, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFD700';
+    ctx.fill();
+    
+    // Sun glow
+    ctx.beginPath();
+    ctx.arc(W - 60, 40, 30, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+    ctx.fill();
+
+    // Subtle clouds in background
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    for (let i=0;i<6;i++){
+      const x = (i*150 + frame*0.2) % (W+150) - 75;
+      const y = 30 + (i*40 % 80);
+      const w = 60 + Math.sin(frame*0.01 + i) * 15;
+      const h = 25;
+      drawBackgroundCloud(x, y, w, h);
+    }
+    ctx.restore();
+
+    // Draw track clouds
+    for (const s of segments){
+      if (s.type === 'cloud') drawCloudStrip(s.x, TRACK_Y, s.w, TRACK_H);
+    }
+
+    // Draw halo (only one at a time)
+    for (const h of halos){ 
+      drawHalo(h.x, h.y, h.r);
+      
+      // Draw anticipation glow for distant halo
+      const distanceToCat = h.x - cat.x;
+      if (distanceToCat > W * 0.3 && distanceToCat < W * 0.7) {
+        ctx.save();
+        ctx.globalAlpha = 0.2 + 0.3 * (1 - distanceToCat / (W * 0.7));
+        ctx.fillStyle = '#ffd54a';
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r * 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      
+      // Sparkle effect
+      if (frame % 15 < 8) {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.beginPath();
+        ctx.arc(0, 0, h.r * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Rio the ginger cat - positioned far left
+    drawRio(cat.x, cat.y, cat.w, cat.h);
+    
+    // Celebration hearts on canvas
+    if (celebrationActive) {
+      for (let i = 0; i < 15; i++) {
+        const x = (frame * 4 + i * 60) % (W + 60) - 30;
+        const y = (Math.sin(frame * 0.04 + i) * 0.5 + 0.5) * H * 0.8;
+        drawFloatingHeart(x, y, frame + i);
+      }
+    }
+  }
+
+  function drawFloatingHeart(x, y, time) {
+    ctx.save();
+    ctx.translate(x, y);
+    
+    const scale = 0.5 + Math.sin(time * 0.12) * 0.2;
+    const rotation = time * 0.03;
+    
+    ctx.rotate(rotation);
+    ctx.scale(scale, scale);
+    
+    ctx.fillStyle = '#ff6b8b';
+    ctx.shadowColor = '#ff6b8b';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(0, 5);
+    ctx.bezierCurveTo(-10, -10, -20, 5, 0, 15);
+    ctx.bezierCurveTo(20, 5, 10, -10, 0, 5);
+    ctx.fill();
+    
+    ctx.restore();
+  }
+
+  function drawBackgroundCloud(x, y, w, h) {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    
+    const circleCount = 4;
+    for (let i = 0; i < circleCount; i++) {
+      const cx = x + (w / (circleCount - 1)) * i;
+      const cy = y + Math.sin(i * 0.8) * 4;
+      const radius = h * 0.7;
+      
+      if (i === 0) {
+        ctx.moveTo(cx + radius, cy);
+      }
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+
+  function drawCloudStrip(x, yTop, w, h){
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    const bumps = Math.max(3, Math.floor(w/60));
+    const bumpW = w/bumps;
+    for (let i=0;i<=bumps;i++){
+      const cx = x + i*bumpW;
+      ctx.moveTo(cx, yTop);
+      ctx.arc(cx, yTop, 15, Math.PI, 0);
+    }
+    ctx.fill();
+    
+    ctx.fillRect(x, yTop, w, h);
+    
+    ctx.fillStyle = 'rgba(0,0,0,0.05)';
+    ctx.fillRect(x, yTop+h-4, w, 4);
+  }
+
+  function drawHalo(x, y, r){
+    ctx.save();
+    ctx.translate(x,y);
+    
+    // Outer glow - brighter
+    ctx.fillStyle = 'rgba(255, 213, 74, 0.4)';
+    ctx.beginPath();
+    ctx.ellipse(0,0,r*1.8,r*1.3,0,0,Math.PI*2);
+    ctx.fill();
+    
+    // Main ring - thicker
+    ctx.strokeStyle = '#ffd54a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(0,0,r*1.5,r*1.0,0,0,Math.PI*2);
+    ctx.stroke();
+    
+    // Inner shine
+    ctx.strokeStyle = '#fff9c4';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0,0,r*1.2,r*0.7,0,0,Math.PI*2);
+    ctx.stroke();
+    
+    ctx.restore();
+  }
+
+  function drawRio(x,y,w,h){
+    ctx.save();
+    ctx.translate(x, y);
+    if (dying){ 
+      ctx.translate(w/2, h/2); 
+      ctx.rotate(cat.spin||0); 
+      ctx.translate(-w/2, -h/2); 
+    }
+    
+    if (celebrationActive) {
+      ctx.shadowColor = '#ff6b8b';
+      ctx.shadowBlur = 20;
+    }
+    
+    // tail
+    ctx.fillStyle = '#f28c28';
+    ctx.fillRect(-6, h*0.4, 8, 5);
+    
+    // body
+    ctx.fillStyle = '#ff9c3a';
+    ctx.fillRect(0, 5, w, h-5);
+    
+    // ears
+    ctx.fillStyle = '#ff9c3a';
+    ctx.beginPath(); 
+    ctx.moveTo(5,5); 
+    ctx.lineTo(12,-5); 
+    ctx.lineTo(17,5); 
+    ctx.closePath(); 
+    ctx.fill();
+    
+    ctx.beginPath(); 
+    ctx.moveTo(w-6,5); 
+    ctx.lineTo(w-1,-5); 
+    ctx.lineTo(w+3,5); 
+    ctx.closePath(); 
+    ctx.fill();
+    
+    // face
+    ctx.fillStyle = '#fff'; 
+    ctx.fillRect(6, 12, 12, 8);
+    ctx.fillStyle = '#333'; 
+    ctx.fillRect(8, 14, 2, 2); 
+    ctx.fillRect(14, 14, 2, 2);
+    ctx.fillStyle = '#333'; 
+    ctx.fillRect(11, 17, 3, 2);
+    
+    // legs
+    const legSpeed = isMobile ? 18 : 22;
+    const step = (frame%legSpeed)/legSpeed;
+    const off = Math.sin(step*Math.PI*2)*2.5;
+    ctx.fillStyle = '#f28c28';
+    ctx.fillRect(4, h-5+off, 5, 5);
+    ctx.fillRect(w-11, h-5-off, 5, 5);
+    
+    // Smile
+    if (celebrationActive) {
+      ctx.fillStyle = '#ff6b8b';
+      ctx.beginPath();
+      ctx.arc(8, 15, 1.5, 0, Math.PI * 2);
+      ctx.arc(14, 15, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      
+      ctx.beginPath();
+      ctx.moveTo(8, 18);
+      ctx.quadraticCurveTo(11, 22, 14, 18);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ff6b8b';
+      ctx.stroke();
+    } else if (!dying && running) {
+      ctx.fillStyle = '#333';
+      ctx.beginPath();
+      ctx.moveTo(10, 18);
+      ctx.quadraticCurveTo(12, 20, 14, 18);
+      ctx.fill();
+    }
+    
+    // Speed lines when running fast
+    if (speed > BASE_SPEED + SPEED_STEP * 2 && running && cat.grounded) {
+      ctx.save();
+      ctx.globalAlpha = 0.4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 6]);
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-15 - i * 10, h/2);
+        ctx.lineTo(-30 - i * 10, h/2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    
+    ctx.restore();
+  }
+
+  // Restart game
+  function restart(){
+    segments = []; 
+    halos = []; 
+    ensureSegments();
+    score = 0; 
+    updateHUD();
+    cat.x = isMobile ? 60 : 80;
+    cat.y = TRACK_Y - cat.h; 
+    cat.vy = 0; 
+    cat.grounded = true; 
+    cat.lastGroundedAt = performance.now();
+    cat.spin = 0; 
+    cat.spinVel = 0;
+    running = true; 
+    dying = false; 
+    frame = 0; 
+    speed = BASE_SPEED;
+    messageShown = false;
+    celebrationActive = false;
+    celebrationPhase = 0;
+    
+    loveMessage.classList.remove('show');
+    girlfriendQuestion.classList.remove('show');
+    gameOverMessage.classList.remove('show');
+    overlay.classList.remove('show');
+    
+    // Reset message UI
+    document.querySelector('.scroll-buttons').style.display = 'flex';
+    nextButton.style.display = 'block';
+    messageOptions.classList.remove('show');
+    
+    // Re-setup the jump button
+    setupJumpButton();
+    
+    showToast('Ready! Use JUMP button', 1500);
+  }
+
+  // Die function
+  function die(reason){
+    if (dying) return;
+    dying = true; 
+    running = false; 
+    deathStart = performance.now();
+    cat.vy = Math.max(2.5, cat.vy + 2);
+    cat.spin = 0; 
+    cat.spinVel = 0.28;
+    
+    setTimeout(() => { 
+      if (dying) restart(); 
+    }, 1200);
+  }
+
+  function updateDeath(){
+    cat.vy += GRAVITY * 1.2;
+    cat.y += cat.vy;
+    cat.spin += cat.spinVel;
+    cat.spinVel *= 1.03;
+  }
+
+  // Fixed timestep game loop for consistent performance
+  function tick(currentTime){
+    requestAnimationFrame(tick);
+    
+    if (!lastTime) lastTime = currentTime;
+    const deltaTime = currentTime - lastTime;
+    lastTime = currentTime;
+    
+    accumulator += deltaTime;
+    
+    // Update game at fixed timestep
+    while (accumulator >= frameTime) {
+      frame++;
+      if (running){
+        updateSegments();
+        updateHalos();
+        updateCat();
+      } else if (dying){
+        updateDeath();
+      }
+      accumulator -= frameTime;
+    }
+    
+    draw();
+  }
+
+  // Initialize game
+  function init() {
+    ensureSegments();
+    updateHUD();
+    
+    setupEventListeners();
+    
+    // Hide sound toggle since sounds are disabled
+    document.getElementById('soundToggle').style.display = 'none';
+    
+    showToast('Use the JUMP button to play!', 2500);
+    
+    // Start game loop
+    requestAnimationFrame(tick);
+  }
+  
+  // Start the game
+  init();
+  
+  // Handle window resize
+  window.addEventListener('resize', function() {
+    if (isMobile) {
+      const maxWidth = Math.min(window.innerWidth - 20, 900);
+      const maxHeight = Math.min(window.innerHeight * 0.6, 300);
+      canvas.width = maxWidth;
+      canvas.height = maxHeight;
+      
+      const TRACK_Y = canvas.height - 70;
+      cat.y = TRACK_Y - cat.h;
+    }
+  });
+  
+  // Prevent context menu on long press
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  
+})();
+</script>
+</body>
+</html>
